@@ -6,7 +6,6 @@ from engine.security import validate_url
 def test_accepts_youtube_url():
     assert validate_url("https://www.youtube.com/watch?v=abc123")
 
-
 @pytest.mark.parametrize("bad", [
     "http://youtube.com/watch?v=abc",       # not https
     "https://evil.com/watch?v=abc",         # wrong host
