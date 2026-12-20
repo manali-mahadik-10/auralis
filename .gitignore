@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+jobs/
+node_modules/
+.env
+*.mp4
+*.mp3
+*.wav
+*.raw

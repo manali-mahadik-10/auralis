@@ -1,0 +1,8 @@
+faster-whisper
+edge-tts
+yt-dlp
+numpy
+rich
+fastapi
+uvicorn
+pytest
