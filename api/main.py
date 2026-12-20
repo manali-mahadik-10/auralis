@@ -14,6 +14,8 @@ from pydantic import BaseModel, field_validator
 
 from engine import mixer, pipeline, synthesizer
 from engine.security import validate_url
+
+
 def _load_env(path: str = ".env") -> None:
     f = Path(path)
     if not f.exists():
@@ -27,14 +29,16 @@ def _load_env(path: str = ".env") -> None:
 
 _load_env()
 
-API_KEY = os.environ.get("AURALIS_API_KEY", "")    # empty = no key (local use only)FRONTEND = os.environ.get("AURALIS_FRONTEND", "http://localhost:5173")
+API_KEY = os.environ.get("AURALIS_API_KEY", "")     # empty = no key (local use)
+FRONTEND = os.environ.get("AURALIS_FRONTEND", "http://localhost:5173").rstrip("/")
 MODEL = os.environ.get("AURALIS_MODEL", "base")
 VOICE = os.environ.get("AURALIS_VOICE", "en-US-AriaNeural")
 JOBS_DIR = Path("jobs")
 UUID_RE = re.compile(r"^[0-9a-f-]{36}$")
 
 app = FastAPI(docs_url=None, redoc_url=None)        # hide docs in production
-app.add_middleware(CORSMiddleware, allow_origins=[FRONTEND],
+app.add_middleware(CORSMiddleware,
+                   allow_origins=list({FRONTEND, "http://localhost:5173"}),
                    allow_methods=["GET", "POST", "PUT"],
                    allow_headers=["X-API-Key", "Content-Type"])
 
@@ -56,6 +60,7 @@ edit_lock = threading.Lock()
 def auth(x_api_key: str = Header(default="")):
     if API_KEY and not secrets.compare_digest(x_api_key, API_KEY):
         raise HTTPException(401, "Unauthorized")
+
 
 def _save(job_id: str):
     folder = JOBS_DIR / job_id
@@ -103,6 +108,11 @@ def _work(job_id: str, url: str):
     try:
         pipeline.run(url, JOBS_DIR / job_id, emit, voice=VOICE, model_size=MODEL)
         jobs[job_id]["status"] = "done"
+    except ValueError as e:
+        if "too long" in str(e):
+            jobs[job_id].update(status="failed", message="Video is too long for this server")
+        else:
+            jobs[job_id].update(status="failed", message="Processing failed")
     except Exception:
         jobs[job_id].update(status="failed", message="Processing failed")  # generic on purpose
     _save(job_id)

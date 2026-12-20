@@ -1,9 +1,12 @@
 import json
+import os
 import time
 from pathlib import Path
-import os
+
 from . import downloader, mixer, synthesizer, transcriber
+
 MAX_SEC = int(os.environ.get("AURALIS_MAX_SEC", "10800"))
+
 
 def run(url: str, workdir: Path, emit, voice="en-US-AriaNeural",
         model_size="small", bg_volume=0.0) -> Path:
@@ -18,8 +21,8 @@ def run(url: str, workdir: Path, emit, voice="en-US-AriaNeural",
         return result
 
     meta = downloader.fetch_metadata(url)          # validates and checks limits first
-        if meta["duration"] > MAX_SEC:
-            raise ValueError("Video too long for this server")
+    if meta["duration"] > MAX_SEC:
+        raise ValueError("Video too long for this server")
     emit("download", 0.0, meta["title"])
     video = timed("download", downloader.download, url, workdir)
     audio = timed("extract_audio", downloader.extract_audio, video, workdir)
