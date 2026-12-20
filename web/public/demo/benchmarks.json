@@ -1,0 +1,1 @@
+[{"name": "run30", "download": 33.3, "extract_audio": 12.5, "transcribe": 329.6, "synthesize": 53.2, "mix": 65.4, "mux": 29.8, "total": 540.5, "video_seconds": 1846, "model": "base"}]

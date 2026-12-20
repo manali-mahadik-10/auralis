@@ -7,3 +7,5 @@ node_modules/
 *.mp3
 *.wav
 *.raw
+!web/public/demo/
+!web/public/demo/*.mp4

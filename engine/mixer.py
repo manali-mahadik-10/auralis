@@ -1,3 +1,4 @@
+import json
 import subprocess
 from pathlib import Path
 
@@ -23,21 +24,31 @@ def _decode(path: Path, tempo: float) -> np.ndarray:
     return np.frombuffer(raw, dtype=np.int16)
 
 
+def compute_tempo(clip_sec: float, room_sec: float) -> float:
+    """Speed-up factor: 1.0 if the clip fits, otherwise capped at MAX_TEMPO."""
+    return min(MAX_TEMPO, max(1.0, clip_sec / room_sec))
+
+
 def build_dub_track(segments, tts_dir: Path, total_sec: float, workdir: Path, emit) -> Path:
     raw_path = workdir / "dub.raw"
     # disk-backed array: RAM stays flat no matter how long the video is
     track = np.memmap(raw_path, dtype=np.int16, mode="w+", shape=(int(total_sec * SR),))
+    placements = []
     for i, seg in enumerate(segments):
         clip_path = tts_dir / f"{seg['id']}.mp3"
         nxt = segments[i + 1]["start"] if i + 1 < len(segments) else total_sec
         room = max(nxt - seg["start"], 0.3)       # time available before the next line
-        tempo = min(MAX_TEMPO, max(1.0, _duration(clip_path) / room))
+        tempo = compute_tempo(_duration(clip_path), room)
         audio = _decode(clip_path, tempo)
         begin = int(seg["start"] * SR)
         end = min(begin + len(audio), int(nxt * SR), len(track))  # never overlap next line
-        track[begin:end] = audio[: end - begin]
+        if end > begin:
+            track[begin:end] = audio[: end - begin]
+            placements.append({"id": seg["id"], "tempo": round(tempo, 3),
+                               "start": seg["start"], "end": round(end / SR, 2)})
         emit("mix", (i + 1) / len(segments), f"placed {i + 1}/{len(segments)}")
     track.flush()
+    (workdir / "placements.json").write_text(json.dumps(placements), encoding="utf-8")
     return raw_path
 
 

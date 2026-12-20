@@ -10,7 +10,8 @@ def test_accepts_youtube_url():
     "http://youtube.com/watch?v=abc",       # not https
     "https://evil.com/watch?v=abc",         # wrong host
     "https://youtube.com.evil.com/x",       # lookalike host
-    "file:///etc/passwd",                   # local file
+    "file:///etc/passwd",
+    "https://youtube.com@evil.com/x",       # credentials trick, real host is evil.com                   # local file
     "-o /tmp/x",                            # option injection attempt
 ])
 def test_rejects_bad_urls(bad):

@@ -36,8 +36,8 @@ def transcribe(audio: Path, workdir: Path, duration: float, emit, model_size="sm
             _cut(audio, offset, wav)
             # task="translate" gives English text with timestamps in one pass
             segments, _ = model.transcribe(
-                str(wav), task="translate", vad_filter=True, beam_size=5, 
-                condition_on_previous_text=False,
+                str(wav), task="translate", vad_filter=True, beam_size=5,
+                condition_on_previous_text=False,  # stops repetition loops
             )
             part = [{"start": round(s.start + offset, 2),
                      "end": round(s.end + offset, 2),
